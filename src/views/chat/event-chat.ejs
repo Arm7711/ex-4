@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Event Chat - Real Time</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: #f4f6f9;
+        }
+
+        header {
+            background: #4e73df;
+            color: white;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            list-style: none;
+            margin: 0;
+        }
+
+        #messages li {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            max-width: 60%;
+        }
+
+        .my-message {
+            background: #d1e7dd;
+            align-self: flex-end;
+        }
+
+        .other-message {
+            background: #ffffff;
+            border: 1px solid #ddd;
+            align-self: flex-start;
+        }
+
+        #form {
+            display: flex;
+            padding: 10px;
+            background: #fff;
+            border-top: 1px solid #ddd;
+        }
+
+        #input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-left: 10px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            background: #4e73df;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #2e59d9;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    Event Chat – <%= event.title %>
+</header>
+
+<div id="chat-container">
+    <ul id="messages"></ul>
+
+    <form id="form">
+        <input id="input" placeholder="Type message..." autocomplete="off"/>
+        <button>Send</button>
+    </form>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+    const socket = io('/', {
+        query: {
+            token: localStorage.getItem('token'),
+            eventId: "<%= event.id %>"
+        }
+    });
+
+    const messages = document.getElementById('messages');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+
+    const currentUserId = <%= userId %>;
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!input.value) return;
+
+        socket.emit('event_message', {
+            eventId: "<%= event.id %>",
+            message: input.value
+        });
+
+        input.value = '';
+    });
+
+    socket.on('new_event_message', ({ userId, firstName, message }) => {
+        const li = document.createElement('li');
+
+        li.textContent = firstName + " → " + message;
+
+        if (userId === currentUserId) {
+            li.classList.add('my-message');
+        } else {
+            li.classList.add('other-message');
+        }
+
+        messages.appendChild(li);
+        messages.scrollTop = messages.scrollHeight;
+    });
+</script>
+
+</body>
+</html>
